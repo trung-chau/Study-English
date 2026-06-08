@@ -26,11 +26,15 @@ fun LessonDetailRoute(
     viewModel: LessonViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val audioPlaybackState by viewModel.audioPlaybackState.collectAsState()
 
     LessonDetailScreen(
         uiState = uiState,
+        audioPlaybackState = audioPlaybackState,
         lessonId = lessonId,
         onBackClick = onBackClick,
-        onRetryClick = viewModel::loadLessons
+        onRetryClick = viewModel::loadLessons,
+        onPlayPauseClick = viewModel::onPlayPauseClick,
+        onSeekChanged = viewModel::onSeekChanged
     )
 }

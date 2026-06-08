@@ -17,6 +17,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -24,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.okuloj.baseandroid.core.media.AudioPlaybackState
 import com.okuloj.baseandroid.domain.model.GrammarAnalysis
 import com.okuloj.baseandroid.domain.model.Lesson
 import com.okuloj.baseandroid.domain.model.SentenceComponent
@@ -32,9 +34,12 @@ import com.okuloj.baseandroid.domain.model.SentenceComponent
 @Composable
 fun LessonDetailScreen(
     uiState: LessonListUiState,
+    audioPlaybackState: AudioPlaybackState,
     lessonId: Int,
     onBackClick: () -> Unit,
-    onRetryClick: () -> Unit
+    onRetryClick: () -> Unit,
+    onPlayPauseClick: (Lesson) -> Unit,
+    onSeekChanged: (Long) -> Unit
 ) {
     Scaffold(
         topBar = {
@@ -68,6 +73,9 @@ fun LessonDetailScreen(
                 } else {
                     LessonDetailContent(
                         lesson = lesson,
+                        audioPlaybackState = audioPlaybackState,
+                        onPlayPauseClick = onPlayPauseClick,
+                        onSeekChanged = onSeekChanged,
                         modifier = Modifier.padding(innerPadding)
                     )
                 }
@@ -79,6 +87,9 @@ fun LessonDetailScreen(
 @Composable
 private fun LessonDetailContent(
     lesson: Lesson,
+    audioPlaybackState: AudioPlaybackState,
+    onPlayPauseClick: (Lesson) -> Unit,
+    onSeekChanged: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -102,7 +113,11 @@ private fun LessonDetailContent(
             )
         }
 
-        AudioPlaceholder()
+        AudioControls(
+            playbackState = audioPlaybackState,
+            onPlayPauseClick = { onPlayPauseClick(lesson) },
+            onSeekChanged = onSeekChanged
+        )
 
         SectionCard(title = "Transcript") {
             Text(
@@ -118,29 +133,108 @@ private fun LessonDetailContent(
 }
 
 @Composable
-private fun AudioPlaceholder() {
+private fun AudioControls(
+    playbackState: AudioPlaybackState,
+    onPlayPauseClick: () -> Unit,
+    onSeekChanged: (Long) -> Unit
+) {
+    val canSeek =
+        playbackState is AudioPlaybackState.Playing ||
+            playbackState is AudioPlaybackState.Paused ||
+            playbackState is AudioPlaybackState.Buffering
+    val positionMs = playbackState.positionMs()
+    val durationMs = playbackState.durationMs()
+    val isBusy = playbackState is AudioPlaybackState.Connecting || playbackState is AudioPlaybackState.Buffering
+    val isPlaying = playbackState is AudioPlaybackState.Playing
+
     Card(
         colors =
         CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.secondaryContainer
         )
     ) {
-        Row(
+        Column(
             modifier =
             Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                text = "Audio controls",
-                style = MaterialTheme.typography.titleMedium
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column {
+                    Text(
+                        text = "Audio",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Text(
+                        text = playbackState.label(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                }
+                Button(
+                    enabled = !isBusy,
+                    onClick = onPlayPauseClick
+                ) {
+                    Text(text = if (isPlaying) "Pause" else "Play")
+                }
+            }
+
+            Slider(
+                enabled = canSeek && durationMs > 0L,
+                value = positionMs.coerceIn(0L, durationMs).toFloat(),
+                onValueChange = { value -> onSeekChanged(value.toLong()) },
+                valueRange = 0f..durationMs.coerceAtLeast(1L).toFloat()
             )
-            Button(enabled = false, onClick = {}) {
-                Text(text = "Play")
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(text = positionMs.formatDuration())
+                Text(text = durationMs.formatDuration())
             }
         }
     }
+}
+
+private fun AudioPlaybackState.positionMs(): Long =
+    when (this) {
+        is AudioPlaybackState.Buffering -> positionMs
+        is AudioPlaybackState.Paused -> positionMs
+        is AudioPlaybackState.Playing -> positionMs
+        AudioPlaybackState.Connecting,
+        is AudioPlaybackState.Error,
+        AudioPlaybackState.Idle -> 0L
+    }
+
+private fun AudioPlaybackState.durationMs(): Long =
+    when (this) {
+        is AudioPlaybackState.Buffering -> durationMs
+        is AudioPlaybackState.Paused -> durationMs
+        is AudioPlaybackState.Playing -> durationMs
+        AudioPlaybackState.Connecting,
+        is AudioPlaybackState.Error,
+        AudioPlaybackState.Idle -> 0L
+    }
+
+private fun AudioPlaybackState.label(): String =
+    when (this) {
+        is AudioPlaybackState.Buffering -> "Buffering"
+        AudioPlaybackState.Connecting -> "Connecting"
+        is AudioPlaybackState.Error -> message
+        AudioPlaybackState.Idle -> "Ready"
+        is AudioPlaybackState.Paused -> "Paused"
+        is AudioPlaybackState.Playing -> "Playing"
+    }
+
+private fun Long.formatDuration(): String {
+    val totalSeconds = this / 1_000L
+    val minutes = totalSeconds / 60L
+    val seconds = totalSeconds % 60L
+    return "$minutes:${seconds.toString().padStart(2, '0')}"
 }
 
 @Composable
@@ -193,4 +287,3 @@ private fun SentenceComponentChip(component: SentenceComponent) {
         }
     )
 }
-

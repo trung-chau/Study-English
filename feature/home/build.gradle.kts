@@ -11,6 +11,7 @@ android {
 
 dependencies {
     implementation(project(":domain"))
+    implementation(project(":core:media"))
     implementation(project(":core:ui"))
     implementation(libs.androidx.hilt.navigation.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
