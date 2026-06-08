@@ -9,9 +9,12 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import com.google.common.util.concurrent.ListenableFuture
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -23,8 +26,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 
 @Singleton
 class AudioPlaybackManager
@@ -36,7 +37,7 @@ constructor(
     private val _playbackState = MutableStateFlow<AudioPlaybackState>(AudioPlaybackState.Idle)
     val playbackState: StateFlow<AudioPlaybackState> = _playbackState.asStateFlow()
 
-    private var controllerFuture: com.google.common.util.concurrent.ListenableFuture<MediaController>? = null
+    private var controllerFuture: ListenableFuture<MediaController>? = null
     private var controller: MediaController? = null
     private var progressJob: Job? = null
 
@@ -57,10 +58,7 @@ constructor(
             }
         }
 
-    suspend fun play(
-        audioUrl: String,
-        title: String
-    ) {
+    suspend fun play(audioUrl: String, title: String) {
         val mediaController = awaitController()
         val currentUri = mediaController.currentMediaItem?.localConfiguration?.uri?.toString()
 
@@ -83,10 +81,7 @@ constructor(
         updatePlaybackState()
     }
 
-    suspend fun togglePlayPause(
-        audioUrl: String,
-        title: String
-    ) {
+    suspend fun togglePlayPause(audioUrl: String, title: String) {
         val mediaController = awaitController()
         val currentUri = mediaController.currentMediaItem?.localConfiguration?.uri?.toString()
 

@@ -6,6 +6,10 @@ plugins {
 
 android {
     namespace = "com.okuloj.baseandroid.core.network"
+
+    buildFeatures {
+        buildConfig = true
+    }
 }
 
 dependencies {

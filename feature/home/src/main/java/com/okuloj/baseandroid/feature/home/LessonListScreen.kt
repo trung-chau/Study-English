@@ -86,10 +86,7 @@ fun LessonListScreen(
 }
 
 @Composable
-private fun LessonRow(
-    lesson: Lesson,
-    onClick: () -> Unit
-) {
+private fun LessonRow(lesson: Lesson, onClick: () -> Unit) {
     Surface(
         modifier =
         Modifier
@@ -165,4 +162,3 @@ internal fun ErrorContent(
         }
     }
 }
-

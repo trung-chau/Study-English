@@ -9,4 +9,3 @@ sealed interface LessonListUiState {
 
     data class Error(val message: String) : LessonListUiState
 }
-

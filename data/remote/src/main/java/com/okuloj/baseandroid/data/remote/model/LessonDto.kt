@@ -16,4 +16,3 @@ data class LessonDto(
     @SerializedName("grammar_analysis")
     val grammarAnalysis: List<GrammarAnalysisDto>
 )
-

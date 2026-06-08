@@ -22,6 +22,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -144,8 +149,15 @@ private fun AudioControls(
             playbackState is AudioPlaybackState.Buffering
     val positionMs = playbackState.positionMs()
     val durationMs = playbackState.durationMs()
-    val isBusy = playbackState is AudioPlaybackState.Connecting || playbackState is AudioPlaybackState.Buffering
+    val isBusy =
+        playbackState is AudioPlaybackState.Connecting ||
+            playbackState is AudioPlaybackState.Buffering
     val isPlaying = playbackState is AudioPlaybackState.Playing
+    var sliderPosition by remember { mutableFloatStateOf(0f) }
+
+    LaunchedEffect(positionMs, durationMs) {
+        sliderPosition = positionMs.coerceIn(0L, durationMs).toFloat()
+    }
 
     Card(
         colors =
@@ -185,8 +197,13 @@ private fun AudioControls(
 
             Slider(
                 enabled = canSeek && durationMs > 0L,
-                value = positionMs.coerceIn(0L, durationMs).toFloat(),
-                onValueChange = { value -> onSeekChanged(value.toLong()) },
+                value = sliderPosition.coerceIn(0f, durationMs.toFloat()),
+                onValueChange = { value ->
+                    sliderPosition = value
+                },
+                onValueChangeFinished = {
+                    onSeekChanged(sliderPosition.toLong())
+                },
                 valueRange = 0f..durationMs.coerceAtLeast(1L).toFloat()
             )
             Row(
@@ -200,35 +217,32 @@ private fun AudioControls(
     }
 }
 
-private fun AudioPlaybackState.positionMs(): Long =
-    when (this) {
-        is AudioPlaybackState.Buffering -> positionMs
-        is AudioPlaybackState.Paused -> positionMs
-        is AudioPlaybackState.Playing -> positionMs
-        AudioPlaybackState.Connecting,
-        is AudioPlaybackState.Error,
-        AudioPlaybackState.Idle -> 0L
-    }
+private fun AudioPlaybackState.positionMs(): Long = when (this) {
+    is AudioPlaybackState.Buffering -> positionMs
+    is AudioPlaybackState.Paused -> positionMs
+    is AudioPlaybackState.Playing -> positionMs
+    AudioPlaybackState.Connecting,
+    is AudioPlaybackState.Error,
+    AudioPlaybackState.Idle -> 0L
+}
 
-private fun AudioPlaybackState.durationMs(): Long =
-    when (this) {
-        is AudioPlaybackState.Buffering -> durationMs
-        is AudioPlaybackState.Paused -> durationMs
-        is AudioPlaybackState.Playing -> durationMs
-        AudioPlaybackState.Connecting,
-        is AudioPlaybackState.Error,
-        AudioPlaybackState.Idle -> 0L
-    }
+private fun AudioPlaybackState.durationMs(): Long = when (this) {
+    is AudioPlaybackState.Buffering -> durationMs
+    is AudioPlaybackState.Paused -> durationMs
+    is AudioPlaybackState.Playing -> durationMs
+    AudioPlaybackState.Connecting,
+    is AudioPlaybackState.Error,
+    AudioPlaybackState.Idle -> 0L
+}
 
-private fun AudioPlaybackState.label(): String =
-    when (this) {
-        is AudioPlaybackState.Buffering -> "Buffering"
-        AudioPlaybackState.Connecting -> "Connecting"
-        is AudioPlaybackState.Error -> message
-        AudioPlaybackState.Idle -> "Ready"
-        is AudioPlaybackState.Paused -> "Paused"
-        is AudioPlaybackState.Playing -> "Playing"
-    }
+private fun AudioPlaybackState.label(): String = when (this) {
+    is AudioPlaybackState.Buffering -> "Buffering"
+    AudioPlaybackState.Connecting -> "Connecting"
+    is AudioPlaybackState.Error -> message
+    AudioPlaybackState.Idle -> "Ready"
+    is AudioPlaybackState.Paused -> "Paused"
+    is AudioPlaybackState.Playing -> "Playing"
+}
 
 private fun Long.formatDuration(): String {
     val totalSeconds = this / 1_000L
@@ -238,10 +252,7 @@ private fun Long.formatDuration(): String {
 }
 
 @Composable
-private fun SectionCard(
-    title: String,
-    content: @Composable () -> Unit
-) {
+private fun SectionCard(title: String, content: @Composable () -> Unit) {
     Card {
         Column(
             modifier = Modifier.padding(16.dp),

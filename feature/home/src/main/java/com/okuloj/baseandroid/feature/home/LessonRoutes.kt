@@ -6,10 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 
 @Composable
-fun LessonListRoute(
-    onLessonClick: (Int) -> Unit,
-    viewModel: LessonViewModel = hiltViewModel()
-) {
+fun LessonListRoute(onLessonClick: (Int) -> Unit, viewModel: LessonViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsState()
 
     LessonListScreen(

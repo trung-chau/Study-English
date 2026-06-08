@@ -1,5 +1,6 @@
 package com.okuloj.baseandroid.core.network.di
 
+import com.okuloj.baseandroid.core.network.BuildConfig
 import com.okuloj.baseandroid.core.network.NetworkConfig
 import com.okuloj.baseandroid.core.network.OkHttpClientFactory
 import dagger.Module
@@ -16,18 +17,16 @@ import retrofit2.converter.gson.GsonConverterFactory
 object NetworkModule {
     @Provides
     @Singleton
-    fun provideNetworkConfig(): NetworkConfig = NetworkConfig()
+    fun provideNetworkConfig(): NetworkConfig = NetworkConfig(enableHttpLogging = BuildConfig.DEBUG)
 
     @Provides
     @Singleton
-    fun provideOkHttpClient(config: NetworkConfig): OkHttpClient = OkHttpClientFactory.create(config)
+    fun provideOkHttpClient(config: NetworkConfig): OkHttpClient =
+        OkHttpClientFactory.create(config)
 
     @Provides
     @Singleton
-    fun provideRetrofit(
-        config: NetworkConfig,
-        okHttpClient: OkHttpClient
-    ): Retrofit = Retrofit
+    fun provideRetrofit(config: NetworkConfig, okHttpClient: OkHttpClient): Retrofit = Retrofit
         .Builder()
         .baseUrl(config.baseUrl)
         .client(okHttpClient)

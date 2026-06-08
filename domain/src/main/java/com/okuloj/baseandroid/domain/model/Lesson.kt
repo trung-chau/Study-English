@@ -9,4 +9,3 @@ data class Lesson(
     val fullText: String,
     val grammarAnalysis: List<GrammarAnalysis>
 )
-

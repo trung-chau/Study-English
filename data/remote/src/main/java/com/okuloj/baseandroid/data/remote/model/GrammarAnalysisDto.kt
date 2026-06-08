@@ -8,4 +8,3 @@ data class GrammarAnalysisDto(
     @SerializedName("components")
     val components: List<SentenceComponentDto>
 )
-
