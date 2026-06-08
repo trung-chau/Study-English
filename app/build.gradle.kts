@@ -56,6 +56,7 @@ android {
 
 dependencies {
     implementation(project(":core:logging"))
+    implementation(project(":core:media"))
     implementation(project(":core:ui"))
     implementation(project(":data:repository"))
     implementation(project(":feature:auth"))
