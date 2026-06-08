@@ -1,5 +1,7 @@
 plugins {
     id("base.android.library")
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.hilt)
 }
 
 android {
@@ -8,5 +10,8 @@ android {
 
 dependencies {
     implementation(project(":core:network"))
+    implementation(libs.hilt.android)
     implementation(libs.retrofit)
+    implementation(libs.retrofit.gson)
+    ksp(libs.hilt.compiler)
 }

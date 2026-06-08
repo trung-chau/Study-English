@@ -13,6 +13,7 @@ dependencies {
     implementation(project(":data:local"))
     implementation(project(":data:remote"))
     implementation(project(":core:common"))
+    implementation(project(":core:network"))
     implementation(libs.hilt.android)
     implementation(libs.kotlinx.coroutines.core)
     ksp(libs.hilt.compiler)
